@@ -96,7 +96,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-rad
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
-var T={galon_isi:{n:"Galon Isi Ulang",l:"Isi ulang",s:"IU",c:"var(--orange)",p:6000},galon_relawan:{n:"Galon Minum Relawan",l:"Minum Relawan",s:"MR",c:"#ffd98a",p:20000},galon_kantor:{n:"Galon Minum Kantor",l:"Minum Kantor",s:"MK",c:"#ff9e80",p:20000},lpg3:{n:"LPG 3 kg",l:"LPG 3 kg",s:"3k",c:"var(--blue)",p:22000},lpg12:{n:"LPG 12 kg",l:"LPG 12 kg",s:"12",c:"var(--pink)",p:200000}};
+var T={galon_isi:{n:"Galon Isi Ulang",l:"Isi ulang",s:"IU",c:"var(--orange)",p:6000},galon_relawan:{n:"Galon Minum Relawan",l:"Minum Relawan",s:"MR",c:"#ffd98a",p:20000},galon_kantor:{n:"Galon Minum Kantor",l:"Minum Kantor",s:"MK",c:"#ff9e80",p:20000},lpg12:{n:"LPG 12 kg",l:"LPG 12 kg",s:"12",c:"var(--pink)",p:200000},lpg50:{n:"LPG 50 kg",l:"LPG 50 kg",s:"50",c:"var(--blue)",p:800000}};
 var cfg=window.APP_CONFIG||{},ready=!!(cfg.url&&cfg.key&&cfg.url.indexOf("GANTI")<0&&typeof supabase!=="undefined");
 var sb=ready?supabase.createClient(cfg.url,cfg.key):null;
 var E=[],view="home",del=null,sheet=null,user=null,busy=false;
@@ -132,8 +132,8 @@ return '<div class="top"><div class="av">'+esc((user.email||"K")[0].toUpperCase(
 '<div class="hero"><div class="s1"></div><div class="s2"></div><div class="s3"></div><h1>'+rp(sum(me))+'</h1><p>Pengeluaran galon dan LPG bulan '+now.toLocaleDateString("id-ID",{month:"long"})+'</p><div class="chips"><i>'+qty(g)+' galon</i><i>'+qty(l)+' tabung</i></div></div>'+
 '<div class="week">'+wk+'</div><h2>Catatan hari dipilih</h2>'+list+
 '<h2>Ringkasan bulan ini</h2><div class="grid"><button class="card galon" data-a="add" data-t="galon_isi"><span class="tag">Air minum</span><h3>Galon</h3><p>'+qty(g)+' galon dibeli</p><p>'+rp(sum(g))+'</p><p style="margin-top:8px">Stok:</p><p>Isi ulang: <b>'+stock("galon_isi")+'</b></p><p>Relawan: <b>'+stock("galon_relawan")+'</b></p><p>Kantor: <b>'+stock("galon_kantor")+'</b></p><div class="foot">Terakhir beli<b>'+last(g)+'</b></div></button>'+
-'<button class="card lpg" data-a="add" data-t="lpg3"><span class="tag">Gas</span><h3>LPG</h3><p>'+qty(l)+' tabung</p><p>'+rp(sum(l))+'</p><p>Stok 3 kg: <b>'+stock("lpg3")+'</b></p><p>Stok 12 kg: <b>'+stock("lpg12")+'</b></p></button>'+
-'<div class="card quick"><button data-a="add" data-t="galon_isi">Beli galon</button><button data-a="add" data-t="lpg3">Beli LPG</button><button data-a="add" data-t="galon_isi" data-r="keluar">Pakai galon</button><button data-a="add" data-t="lpg3" data-r="keluar">Pakai LPG</button></div></div>'}
+'<button class="card lpg" data-a="add" data-t="lpg12"><span class="tag">Gas</span><h3>LPG</h3><p>'+qty(l)+' tabung</p><p>'+rp(sum(l))+'</p><p>Stok 12 kg: <b>'+stock("lpg12")+'</b></p><p>Stok 50 kg: <b>'+stock("lpg50")+'</b></p></button>'+
+'<div class="card quick"><button data-a="add" data-t="galon_isi">Beli galon</button><button data-a="add" data-t="lpg12">Beli LPG</button><button data-a="add" data-t="galon_isi" data-r="keluar">Pakai galon</button><button data-a="add" data-t="lpg12" data-r="keluar">Pakai LPG</button></div></div>'}
 function hist(){
 var hd='<div class="head"><h2>Riwayat</h2><button class="pill alt" data-a="xlsx">Ekspor Excel</button></div>';
 if(!E.length)return hd+'<div class="empty">Belum ada catatan. Mulai dengan menambah pembelian pertama.<br><button data-a="add" data-t="galon_isi">Tambah catatan</button></div>';
@@ -180,8 +180,8 @@ calc()}
 function calc(){var q=+document.getElementById("qty").value||0,p=+document.getElementById("pr").value||0;document.getElementById("tot").textContent=rp(q*p)}
 function closeSheet(){sheet=null;document.getElementById("ovl").innerHTML=""}
 
-var GAL=["galon_isi","galon_relawan","galon_kantor"],LPG=["lpg3","lpg12"];
-var REP=[["all","Semua laporan (1 file, banyak sheet)",null],["galon","Gabungan Galon (semua jenis)",GAL],["lpg","Gabungan LPG (3 kg dan 12 kg)",LPG]].concat(Object.keys(T).map(function(k){return [k,"Khusus "+T[k].n,[k]]}));
+var GAL=["galon_isi","galon_relawan","galon_kantor"],LPG=["lpg12","lpg50"];
+var REP=[["all","Semua laporan (1 file, banyak sheet)",null],["galon","Gabungan Galon (semua jenis)",GAL],["lpg","Gabungan LPG (12 kg dan 50 kg)",LPG]].concat(Object.keys(T).map(function(k){return [k,"Khusus "+T[k].n,[k]]}));
 function openExport(){
 document.getElementById("ovl").innerHTML='<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Ekspor laporan"><h3>Ekspor laporan Excel</h3><label for="xr">Jenis laporan</label><select id="xr">'+REP.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>'}).join("")+'</select><label for="xf">Dari tanggal (opsional)</label><input id="xf" type="date"><label for="xt">Sampai tanggal (opsional)</label><input id="xt" type="date"><div class="err" id="err"></div><button class="save" data-a="dl">Unduh Excel</button><button class="cancel" data-a="close">Batal</button></div></div>'}
 function exportXlsx(key,from,to){
