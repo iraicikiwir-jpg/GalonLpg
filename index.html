@@ -71,10 +71,10 @@ nav button.on{background:var(--navon);color:var(--navonfg);font-weight:600}
 .ov{position:fixed;inset:0;background:rgba(10,8,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{width:100%;max-width:430px;background:var(--surface);border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 14px;font-size:22px}
-.seg{display:flex;gap:6px}.seg button{flex:1;padding:12px 4px;border-radius:16px;background:var(--field);font-size:14px;font-weight:600;border:2px solid transparent}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 30%;padding:12px 4px;border-radius:16px;background:var(--field);font-size:14px;font-weight:600;border:2px solid transparent}
 .seg button.on{border-color:var(--dk);background:var(--c);color:var(--dk)}
 label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
-input{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+input,select{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
 .step{display:flex;align-items:center;gap:10px}.step button{width:48px;height:48px;border-radius:16px;background:var(--field);font-size:22px;border:1px solid var(--line)}.step input{text-align:center}
 .tot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:15px}.tot b{font-size:24px}
 .save{width:100%;margin-top:14px;background:var(--dk);color:#fff;border-radius:99px;padding:16px;font-size:16px;font-weight:600}
@@ -96,7 +96,7 @@ input{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-radius:16p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
-var T={galon:{n:"Galon air",s:"Gl",c:"var(--orange)",p:6000},lpg3:{n:"LPG 3 kg",s:"3k",c:"var(--blue)",p:22000},lpg12:{n:"LPG 12 kg",s:"12",c:"var(--pink)",p:200000}};
+var T={galon_isi:{n:"Galon Isi Ulang",l:"Isi ulang",s:"IU",c:"var(--orange)",p:6000},galon_relawan:{n:"Galon Minum Relawan",l:"Minum Relawan",s:"MR",c:"#ffd98a",p:20000},galon_kantor:{n:"Galon Minum Kantor",l:"Minum Kantor",s:"MK",c:"#ff9e80",p:20000},lpg3:{n:"LPG 3 kg",l:"LPG 3 kg",s:"3k",c:"var(--blue)",p:22000},lpg12:{n:"LPG 12 kg",l:"LPG 12 kg",s:"12",c:"var(--pink)",p:200000}};
 var cfg=window.APP_CONFIG||{},ready=!!(cfg.url&&cfg.key&&cfg.url.indexOf("GANTI")<0&&typeof supabase!=="undefined");
 var sb=ready?supabase.createClient(cfg.url,cfg.key):null;
 var E=[],view="home",del=null,sheet=null,user=null,busy=false;
@@ -110,10 +110,10 @@ function fd(s,o){return pd(s).toLocaleDateString("id-ID",o||{day:"numeric",month
 function isIn(e){return e.arah!=="keluar"}
 function sum(a){return a.filter(isIn).reduce(function(s,e){return s+e.qty*e.price},0)}
 function qty(a){return a.filter(isIn).reduce(function(s,e){return s+e.qty},0)}
-function isG(e){return e.type==="galon"}
+function isG(e){return e.type.indexOf("galon")===0}
 function stock(t){return E.filter(function(e){return e.type===t}).reduce(function(s,e){return s+(isIn(e)?e.qty:-e.qty)},0)}
 function toast(t){var x=document.getElementById("toast");x.textContent=t;x.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){x.style.display="none"},3200)}
-function fromDb(r){return {id:r.id,type:r.type,arah:r.arah||"masuk",qty:Number(r.qty),price:Number(r.price),date:r.tanggal,note:r.note||""}}
+function fromDb(r){return {id:r.id,type:r.type==="galon"?"galon_isi":r.type,arah:r.arah||"masuk",qty:Number(r.qty),price:Number(r.price),date:r.tanggal,note:r.note||""}}
 async function load(){var r=await sb.from("catatan").select("*").order("tanggal",{ascending:false}).order("id",{ascending:false});
 if(r.error){toast("Gagal memuat data: "+r.error.message);return}E=r.data.map(fromDb)}
 
@@ -127,16 +127,16 @@ for(var i=0;i<7;i++){var d=new Date(st);d.setDate(st.getDate()+i);var s=iso(d),h
 wk+='<button class="day'+(s===sel?' on':'')+(has?' dot':'')+'" data-a="day" data-d="'+s+'"><span>'+names[i]+'</span><b>'+d.getDate()+'</b></button>'}
 function last(a){a=a.filter(isIn);if(!a.length)return "Belum ada pembelian";var x=a.slice().sort(function(p,q){return q.date<p.date?-1:1})[0];return fd(x.date,{day:"numeric",month:"short"})}
 var day=E.filter(function(e){return e.date===sel});
-var list=day.length?'<div class="list">'+day.map(rowH).join("")+'</div>':'<div class="empty">Belum ada catatan pada '+fd(sel,{day:"numeric",month:"long"})+'.<br><button data-a="add" data-t="galon" data-d="'+sel+'">Tambah catatan</button></div>';
-return '<div class="top"><div class="av">'+esc((user.email||"K")[0].toUpperCase())+'</div><div class="hi"><b>Halo, '+esc(user.email.split("@")[0])+'</b><span>Hari ini '+fd(today,{day:"numeric",month:"long"})+'</span></div><button class="plus" aria-label="Tambah catatan" data-a="add" data-t="galon">+</button></div>'+
+var list=day.length?'<div class="list">'+day.map(rowH).join("")+'</div>':'<div class="empty">Belum ada catatan pada '+fd(sel,{day:"numeric",month:"long"})+'.<br><button data-a="add" data-t="galon_isi" data-d="'+sel+'">Tambah catatan</button></div>';
+return '<div class="top"><div class="av">'+esc((user.email||"K")[0].toUpperCase())+'</div><div class="hi"><b>Halo, '+esc(user.email.split("@")[0])+'</b><span>Hari ini '+fd(today,{day:"numeric",month:"long"})+'</span></div><button class="plus" aria-label="Tambah catatan" data-a="add" data-t="galon_isi">+</button></div>'+
 '<div class="hero"><div class="s1"></div><div class="s2"></div><div class="s3"></div><h1>'+rp(sum(me))+'</h1><p>Pengeluaran galon dan LPG bulan '+now.toLocaleDateString("id-ID",{month:"long"})+'</p><div class="chips"><i>'+qty(g)+' galon</i><i>'+qty(l)+' tabung</i></div></div>'+
 '<div class="week">'+wk+'</div><h2>Catatan hari dipilih</h2>'+list+
-'<h2>Ringkasan bulan ini</h2><div class="grid"><button class="card galon" data-a="add" data-t="galon"><span class="tag">Air minum</span><h3>Galon</h3><p>'+qty(g)+' galon dibeli</p><p>'+rp(sum(g))+'</p><p>Stok: <b>'+stock("galon")+'</b></p><div class="foot">Terakhir beli<b>'+last(g)+'</b></div></button>'+
+'<h2>Ringkasan bulan ini</h2><div class="grid"><button class="card galon" data-a="add" data-t="galon_isi"><span class="tag">Air minum</span><h3>Galon</h3><p>'+qty(g)+' galon dibeli</p><p>'+rp(sum(g))+'</p><p style="margin-top:8px">Stok:</p><p>Isi ulang: <b>'+stock("galon_isi")+'</b></p><p>Relawan: <b>'+stock("galon_relawan")+'</b></p><p>Kantor: <b>'+stock("galon_kantor")+'</b></p><div class="foot">Terakhir beli<b>'+last(g)+'</b></div></button>'+
 '<button class="card lpg" data-a="add" data-t="lpg3"><span class="tag">Gas</span><h3>LPG</h3><p>'+qty(l)+' tabung</p><p>'+rp(sum(l))+'</p><p>Stok 3 kg: <b>'+stock("lpg3")+'</b></p><p>Stok 12 kg: <b>'+stock("lpg12")+'</b></p></button>'+
-'<div class="card quick"><button data-a="add" data-t="galon">Beli galon</button><button data-a="add" data-t="lpg3">Beli LPG</button><button data-a="add" data-t="galon" data-r="keluar">Pakai galon</button><button data-a="add" data-t="lpg3" data-r="keluar">Pakai LPG</button></div></div>'}
+'<div class="card quick"><button data-a="add" data-t="galon_isi">Beli galon</button><button data-a="add" data-t="lpg3">Beli LPG</button><button data-a="add" data-t="galon_isi" data-r="keluar">Pakai galon</button><button data-a="add" data-t="lpg3" data-r="keluar">Pakai LPG</button></div></div>'}
 function hist(){
 var hd='<div class="head"><h2>Riwayat</h2><button class="pill alt" data-a="xlsx">Ekspor Excel</button></div>';
-if(!E.length)return hd+'<div class="empty">Belum ada catatan. Mulai dengan menambah pembelian pertama.<br><button data-a="add" data-t="galon">Tambah catatan</button></div>';
+if(!E.length)return hd+'<div class="empty">Belum ada catatan. Mulai dengan menambah pembelian pertama.<br><button data-a="add" data-t="galon_isi">Tambah catatan</button></div>';
 var s=E.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id}),h=hd,cur="",mm={};
 s.forEach(function(e){var k=e.date.slice(0,7);mm[k]=(mm[k]||0)+e.qty*e.price});
 s.forEach(function(e){var k=e.date.slice(0,7);if(k!==cur){cur=k;h+='<div class="grp">'+pd(e.date).toLocaleDateString("id-ID",{month:"long",year:"numeric"})+' · '+rp(mm[k])+'</div>'}h+='<div class="list" style="margin-bottom:10px">'+rowH(e)+'</div>'});
@@ -149,7 +149,7 @@ var bars=ms.map(function(m){return '<div class="bc"><div class="stack"><i style=
 var yr=E.filter(function(e){return e.date.slice(0,4)===""+now.getFullYear()}),tot=ms.reduce(function(s,m){return s+m.g+m.p},0);
 return '<h2 style="margin-top:6px">Statistik</h2><div class="bars">'+bars+'</div><div class="legend"><span style="--c:var(--orange)">Galon</span><span style="--c:var(--blue)">LPG</span></div>'+
 '<div class="kpi"><div style="background:var(--purple)"><b>'+rp(tot/6)+'</b><span>Rata-rata per bulan (6 bulan)</span></div><div style="background:var(--pink)"><b>'+rp(sum(yr))+'</b><span>Total tahun '+now.getFullYear()+'</span></div><div style="background:var(--orange)"><b>'+qty(yr.filter(isG))+'</b><span>Galon tahun ini</span></div><div style="background:var(--blue)"><b>'+qty(yr.filter(function(e){return !isG(e)}))+'</b><span>Tabung LPG tahun ini</span></div></div>'}
-function acct(){return '<h2 style="margin-top:6px">Akun</h2><div class="note">Masuk sebagai<br><b>'+esc(user.email)+'</b><br>'+E.length+' catatan tersimpan di Supabase.</div><button class="save" data-a="xlsx">Ekspor semua ke Excel</button><button class="cancel" data-a="logout">Keluar</button>'}
+function acct(){return '<h2 style="margin-top:6px">Akun</h2><div class="note">Masuk sebagai<br><b>'+esc(user.email)+'</b><br>'+E.length+' catatan tersimpan di Supabase.</div><button class="save" data-a="xlsx">Ekspor laporan Excel</button><button class="cancel" data-a="logout">Keluar</button>'}
 function loginH(){return '<div class="login"><h1>Catatan Galon &amp; LPG</h1><p>Masuk agar data tersimpan di akun Anda.</p><label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Kata sandi (minimal 6 karakter)</label><input id="pw" type="password" autocomplete="current-password"><div class="err" id="lerr"></div><button class="save" data-a="login">Masuk</button><button class="cancel" data-a="signup">Buat akun baru</button></div>'}
 function render(){
 var app=document.getElementById("app"),nv=document.getElementById("navw");
@@ -169,45 +169,66 @@ document.getElementById("ovl").innerHTML='<div class="ov" data-a="close"><div cl
 '<div class="tot" id="totw"><span>Total</span><b id="tot"></b></div><div class="err" id="err"></div><button class="save" id="sv" data-a="save">Simpan catatan</button><button class="cancel" data-a="close">Batal</button></div></div>';
 setType(t)}
 function setType(t){sheet.t=t;var k=sheet.dir==="keluar";document.getElementById("pr").value=lastPrice(t);
-document.getElementById("seg").innerHTML=Object.keys(T).map(function(x){return '<button class="'+(x===t?'on':'')+'" style="--c:'+T[x].c+'" data-a="type" data-t="'+x+'">'+T[x].n+'</button>'}).join("");
+document.getElementById("seg").innerHTML=Object.keys(T).map(function(x){return '<button class="'+(x===t?'on':'')+'" style="--c:'+T[x].c+'" data-a="type" data-t="'+x+'">'+T[x].l+'</button>'}).join("");
 document.getElementById("dseg").innerHTML=[["masuk","Beli (masuk)"],["keluar","Pakai (keluar)"]].map(function(x){return '<button class="'+(sheet.dir===x[0]?'on':'')+'" style="--c:'+(x[0]==="masuk"?'var(--purple)':'var(--pink)')+'" data-a="dir" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("");
 document.getElementById("stt").textContent=k?"Catat barang keluar":"Catat pembelian";
 document.getElementById("prw").style.display=k?"none":"";
 document.getElementById("totw").style.display=k?"none":"";
 document.getElementById("nt").placeholder=k?"Contoh: dipakai dapur":"Contoh: beli di warung depan";
-document.getElementById("stk").textContent="Stok saat ini: "+stock(t)+(t==="galon"?" galon":" tabung");
+document.getElementById("stk").textContent="Stok saat ini: "+stock(t)+(isG({type:t})?" galon":" tabung");
 calc()}
 function calc(){var q=+document.getElementById("qty").value||0,p=+document.getElementById("pr").value||0;document.getElementById("tot").textContent=rp(q*p)}
 function closeSheet(){sheet=null;document.getElementById("ovl").innerHTML=""}
 
-function exportXlsx(){
-if(!E.length){toast("Belum ada data untuk diekspor");return}
-var R='"Rp"#,##0',s=E.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
-var aoa=[["Tanggal","Arah","Jenis","Jumlah","Harga satuan","Total","Catatan"]];
-s.forEach(function(e){aoa.push([pd(e.date),isIn(e)?"Masuk (beli)":"Keluar (pakai)",T[e.type].n,e.qty,isIn(e)?e.price:null,null,e.note])});
-var ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true});
-s.forEach(function(e,i){var r=i+2;ws["A"+r].z="dd/mm/yyyy";if(ws["E"+r])ws["E"+r].z=R;
-if(isIn(e))ws["F"+r]={t:"n",f:"D"+r+"*E"+r,v:e.qty*e.price,z:R}});
-ws["!cols"]=[{wch:12},{wch:14},{wch:12},{wch:8},{wch:14},{wch:14},{wch:30}];
-ws["!ref"]="A1:G"+(s.length+1);
-var mk={};s.forEach(function(e){var k=e.date.slice(0,7);mk[k]=mk[k]||{gi:0,li:0,go:0,lo:0,gr:0,lr:0};var m=mk[k],g=isG(e);
-if(isIn(e)){if(g){m.gi+=e.qty;m.gr+=e.qty*e.price}else{m.li+=e.qty;m.lr+=e.qty*e.price}}else{if(g)m.go+=e.qty;else m.lo+=e.qty}});
-var keys=Object.keys(mk).sort(),ra=[["Bulan","Galon masuk","LPG masuk","Galon keluar","LPG keluar","Pengeluaran galon","Pengeluaran LPG","Total pengeluaran"]];
-keys.forEach(function(k){var m=mk[k];ra.push([k,m.gi,m.li,m.go,m.lo,m.gr,m.lr,null])});
-var rs=XLSX.utils.aoa_to_sheet(ra),n=keys.length+1,tr=n+1,tt=[0,0,0,0,0,0];
-keys.forEach(function(k,i){var r=i+2,m=mk[k];["F","G"].forEach(function(c){rs[c+r].z=R});rs["H"+r]={t:"n",f:"F"+r+"+G"+r,v:m.gr+m.lr,z:R};
-tt[0]+=m.gi;tt[1]+=m.li;tt[2]+=m.go;tt[3]+=m.lo;tt[4]+=m.gr;tt[5]+=m.lr});
-rs["A"+tr]={t:"s",v:"Total"};
-["B","C","D","E","F","G"].forEach(function(c,i){rs[c+tr]={t:"n",f:"SUM("+c+"2:"+c+n+")",v:tt[i]};if(i>3)rs[c+tr].z=R});
-rs["H"+tr]={t:"n",f:"SUM(H2:H"+n+")",v:tt[4]+tt[5],z:R};
-rs["!ref"]="A1:H"+tr;rs["!cols"]=[{wch:10},{wch:12},{wch:12},{wch:13},{wch:12},{wch:18},{wch:16},{wch:18}];
-var sa=[["Jenis","Total masuk","Total keluar","Stok saat ini"]];
-Object.keys(T).forEach(function(k){var i=0,o=0;E.forEach(function(e){if(e.type===k){if(isIn(e))i+=e.qty;else o+=e.qty}});sa.push([T[k].n,i,o,null])});
-var ss=XLSX.utils.aoa_to_sheet(sa);
-for(var j=2;j<=4;j++){ss["D"+j]={t:"n",f:"B"+j+"-C"+j,v:ss["B"+j].v-ss["C"+j].v}}
-ss["!ref"]="A1:D4";ss["!cols"]=[{wch:14},{wch:14},{wch:14},{wch:16}];
-var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Catatan");XLSX.utils.book_append_sheet(wb,rs,"Rekap bulanan");XLSX.utils.book_append_sheet(wb,ss,"Stok");
-XLSX.writeFile(wb,"catatan-galon-lpg-"+today+".xlsx");toast("File Excel diunduh")}
+var GAL=["galon_isi","galon_relawan","galon_kantor"],LPG=["lpg3","lpg12"];
+var REP=[["all","Semua laporan (1 file, banyak sheet)",null],["galon","Gabungan Galon (semua jenis)",GAL],["lpg","Gabungan LPG (3 kg dan 12 kg)",LPG]].concat(Object.keys(T).map(function(k){return [k,"Khusus "+T[k].n,[k]]}));
+function openExport(){
+document.getElementById("ovl").innerHTML='<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Ekspor laporan"><h3>Ekspor laporan Excel</h3><label for="xr">Jenis laporan</label><select id="xr">'+REP.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>'}).join("")+'</select><label for="xf">Dari tanggal (opsional)</label><input id="xf" type="date"><label for="xt">Sampai tanggal (opsional)</label><input id="xt" type="date"><div class="err" id="err"></div><button class="save" data-a="dl">Unduh Excel</button><button class="cancel" data-a="close">Batal</button></div></div>'}
+function exportXlsx(key,from,to){
+var R='"Rp"#,##0',IN="Masuk (beli)",OUT="Keluar (pakai)";
+var rp0=REP.filter(function(r){return r[0]===key})[0],types=rp0[2]||Object.keys(T);
+function sel(ts){return E.filter(function(e){return ts.indexOf(e.type)>=0&&(!from||e.date>=from)&&(!to||e.date<=to)}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id})}
+function sgn(e){return isIn(e)?e.qty:-e.qty}
+if(!sel(types).length){toast("Tidak ada data pada periode ini");return}
+function trx(ts){var l=sel(ts),one=ts.length===1,h=["Tanggal","Arah","Jenis","Jumlah","Harga satuan","Total","Catatan"];if(one)h.push("Stok berjalan");
+var a=[h];l.forEach(function(e){a.push([pd(e.date),isIn(e)?IN:OUT,T[e.type].n,e.qty,isIn(e)?e.price:null,null,e.note])});
+var w=XLSX.utils.aoa_to_sheet(a,{cellDates:true}),run=0;
+if(one&&from)E.forEach(function(e){if(e.type===ts[0]&&e.date<from)run+=sgn(e)});
+var open=run,tin=0,tout=0,tp=0;
+l.forEach(function(e,i){var r=i+2;w["A"+r].z="dd/mm/yyyy";if(w["E"+r])w["E"+r].z=R;
+if(isIn(e)){w["F"+r]={t:"n",f:"D"+r+"*E"+r,v:e.qty*e.price,z:R};tin+=e.qty;tp+=e.qty*e.price}else tout+=e.qty;
+if(one){run+=sgn(e);w["H"+r]={t:"n",f:(i?"H"+(r-1):""+open)+'+IF(B'+r+'="'+IN+'",D'+r+',-D'+r+')',v:run}}});
+var n=l.length+1,t=n+2;
+w["A"+t]={t:"s",v:"Total masuk (jumlah)"};w["D"+t]={t:"n",f:'SUMIF(B2:B'+n+',"'+IN+'",D2:D'+n+')',v:tin};
+w["A"+(t+1)]={t:"s",v:"Total keluar (jumlah)"};w["D"+(t+1)]={t:"n",f:'SUMIF(B2:B'+n+',"'+OUT+'",D2:D'+n+')',v:tout};
+w["A"+(t+2)]={t:"s",v:"Total pengeluaran"};w["F"+(t+2)]={t:"n",f:"SUM(F2:F"+n+")",v:tp,z:R};
+w["!ref"]="A1:"+(one?"H":"G")+(t+2);w["!cols"]=[{wch:12},{wch:14},{wch:22},{wch:8},{wch:14},{wch:14},{wch:30},{wch:14}];return w}
+function rekap(ts){var l=sel(ts),mk={};l.forEach(function(e){var k=e.date.slice(0,7);mk[k]=mk[k]||{i:0,o:0,r:0};if(isIn(e)){mk[k].i+=e.qty;mk[k].r+=e.qty*e.price}else mk[k].o+=e.qty});
+var ks=Object.keys(mk).sort(),a=[["Bulan","Masuk (jumlah)","Keluar (jumlah)","Pengeluaran"]],sI=0,sO=0,sR=0;
+ks.forEach(function(k){a.push([k,mk[k].i,mk[k].o,mk[k].r]);sI+=mk[k].i;sO+=mk[k].o;sR+=mk[k].r});
+var w=XLSX.utils.aoa_to_sheet(a),n=ks.length+1,t=n+1;
+ks.forEach(function(k,i){w["D"+(i+2)].z=R});
+w["A"+t]={t:"s",v:"Total"};["B","C","D"].forEach(function(c,i){w[c+t]={t:"n",f:"SUM("+c+"2:"+c+n+")",v:[sI,sO,sR][i]}});w["D"+t].z=R;
+w["!ref"]="A1:D"+t;w["!cols"]=[{wch:10},{wch:16},{wch:16},{wch:16}];return w}
+function ring(){var a=[["Jenis","Masuk (jumlah)","Keluar (jumlah)","Stok akhir","Pengeluaran"]],rows=[];
+Object.keys(T).forEach(function(k){var i=0,o=0,p=0,st=0;sel([k]).forEach(function(e){if(isIn(e)){i+=e.qty;p+=e.qty*e.price}else o+=e.qty});
+E.forEach(function(e){if(e.type===k&&(!to||e.date<=to))st+=sgn(e)});rows.push([T[k].n,i,o,st,p])});
+rows.forEach(function(r){a.push(r)});
+var w=XLSX.utils.aoa_to_sheet(a),gR=rows.slice(0,3),lR=rows.slice(3);
+function col(rs,j){return rs.reduce(function(s,r){return s+r[j]},0)}
+w["A7"]={t:"s",v:"Subtotal Galon"};w["A8"]={t:"s",v:"Subtotal LPG"};w["A9"]={t:"s",v:"Total pengeluaran"};
+["B","C","D","E"].forEach(function(c,i){var j=i+1;
+w[c+"7"]={t:"n",f:"SUM("+c+"2:"+c+"4)",v:col(gR,j)};w[c+"8"]={t:"n",f:"SUM("+c+"5:"+c+"6)",v:col(lR,j)}});
+w["E9"]={t:"n",f:"E7+E8",v:col(gR,4)+col(lR,4)};
+for(var r=2;r<=9;r++)if(w["E"+r])w["E"+r].z=R;
+w["A11"]={t:"s",v:"Periode: "+(from||"awal")+" s/d "+(to||"sekarang")};
+w["!ref"]="A1:E11";w["!cols"]=[{wch:24},{wch:16},{wch:16},{wch:12},{wch:16}];return w}
+var wb=XLSX.utils.book_new();
+function add(n,ts,kind){if(!sel(ts).length)return;XLSX.utils.book_append_sheet(wb,kind==="r"?rekap(ts):trx(ts),n)}
+if(key==="all"){XLSX.utils.book_append_sheet(wb,ring(),"Ringkasan");add("Rekap Galon",GAL,"r");add("Gabungan Galon",GAL,"t");add("Rekap LPG",LPG,"r");add("Gabungan LPG",LPG,"t");
+Object.keys(T).forEach(function(k){add(T[k].n,[k],"t")})}
+else{add("Rekap bulanan",types,"r");add("Transaksi",types,"t")}
+XLSX.writeFile(wb,"laporan-"+(key==="all"?"semua":key)+"-"+today+".xlsx");toast("File Excel diunduh")}
 async function auth(kind){
 var em=document.getElementById("em").value.trim(),pw=document.getElementById("pw").value,er=document.getElementById("lerr");er.textContent="";
 if(!em||pw.length<6){er.textContent="Isi email dan kata sandi minimal 6 karakter.";return}
@@ -226,7 +247,10 @@ else if(a==="add")openSheet(b.dataset.t,b.dataset.d,b.dataset.r)
 else if(a==="type")setType(b.dataset.t)
 else if(a==="dir"){sheet.dir=b.dataset.v;setType(sheet.t)}
 else if(a==="q"){var i=document.getElementById("qty");i.value=Math.max(1,(+i.value||1)+(+b.dataset.v));calc()}
-else if(a==="xlsx")exportXlsx()
+else if(a==="xlsx")openExport()
+else if(a==="dl"){var xf=document.getElementById("xf").value,xt=document.getElementById("xt").value;
+if(xf&&xt&&xf>xt){document.getElementById("err").textContent="Tanggal awal harus sebelum tanggal akhir.";return}
+exportXlsx(document.getElementById("xr").value,xf,xt);closeSheet()}
 else if(a==="login"||a==="signup")auth(a)
 else if(a==="logout"){await sb.auth.signOut()}
 else if(a==="del"){var id=+b.dataset.id;
